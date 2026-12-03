@@ -12,10 +12,12 @@ permissions:
   contents: write
 
 jobs:
+  # iOS tests on arm macOS, which cannot run the Android emulator
+  # (no nested virtualization)
   call-workflow:
     uses: skiptools/actions/.github/workflows/skip-framework.yml@v1
     with:
-      runs-on: "['macos-15-intel']"
+      runs-on: "['macos-26']"
       # there is an error with building Lottie iOS in Release mode
       # with the OSS toolchain
       # 4.	While evaluating request IRGenRequest(IR Generation for file "/Users/runner/work/skip-motion/skip-motion/.build/checkouts/lottie-ios/Sources/Public/DynamicProperties/AnyValueProvider.swift")
@@ -27,3 +29,16 @@ jobs:
       # While emitting IR SIL function "@$s6Lottie13ValueProviderPAAE17typeErasedStorageAA03AnybcF0Ovg".
       # for getter for typeErasedStorage (at /Users/runner/work/skip-motion/skip-motion/.build/checkouts/lottie-ios/Sources/Public/DynamicProperties/AnyValueProvider.swift:49:14)
       run-android-native-build: false
+  # Android emulator tests on Linux, from the transpiled Gradle project,
+  # since the host swift test does not build on Linux
+  android-emulator:
+    if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+    permissions:
+      contents: read
+    uses: skiptools/actions/.github/workflows/skip-framework.yml@v1
+    with:
+      runs-on: "['ubuntu-24.04']"
+      android-native-disabled: true
+      run-local-tests: false
+      run-export: false
+      emulator-host-build: 'transpile'
